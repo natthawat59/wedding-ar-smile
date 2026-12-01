@@ -65,12 +65,16 @@ async function startAR(){
   video.pause();ar.renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   const texture=new THREE.VideoTexture(video);
   const material=alphaMaterial(texture);
+  // Measurements of assets/card-user-v26.png in pixels. CROP is the area cut out as card-photo-v26.png;
+  // change these (and recompile the .mind) if the card artwork changes.
+  const CARD={w:1240,h:1748},CROP={x0:905,y0:1200,x1:1232,y1:1652},PHOTO_BOTTOM_PX=1647;
+  const cropW=CROP.x1-CROP.x0,cropCx=(CROP.x0+CROP.x1)/2,cropCy=(CROP.y0+CROP.y1)/2;
   // The video stands on the bottom edge of the photo and covers it (about 1.15x the photo's height),
-  // so the photo "comes alive". Units are each target's width; the photo target is card px 965-1236 x 1292-1656.
-  const VIDEO_W=.82,VIDEO_H=VIDEO_W*1920/1080,PHOTO_BOTTOM=-172/271;
+  // so the photo "comes alive". Units are each target's width, origin at the target's centre, y up.
+  const VIDEO_W=.87,VIDEO_H=VIDEO_W*1920/1080,PHOTO_BOTTOM=-(PHOTO_BOTTOM_PX-cropCy)/cropW;
   const placements=[
    {index:0,scale:1,x:0,y:0},
-   {index:1,scale:271/1240,x:(1100.5-620)/1240,y:-(1474-874)/1240},
+   {index:1,scale:cropW/CARD.w,x:(cropCx-CARD.w/2)/CARD.w,y:-(cropCy-CARD.h/2)/CARD.w},
   ];
   let found=0,lostTimer;
   const onFound=()=>{clearTimeout(lostTimer);found++;if(tracking)return;tracking=true;$('#status').textContent='คำทักทายจาก ณัฐณิชา & ณัฐดนัย';$('#scanFrame').hidden=true;syncPlayback();};
