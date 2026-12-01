@@ -21,3 +21,7 @@ assets/couple-alpha-packed-v25.mp4 เก็บภาพสีด้านซ้
 assets/card-photo-v26.mind มี 2 target: 0 = รูปคู่บ่าวสาว (assets/card-photo-v26.png ครอปจากการ์ด card-user-v26.png px 905-1232 x 1200-1652 แล้วขยาย 2 เท่า), 1 = การ์ดทั้งใบ
 ถ้าเปลี่ยนรูปหรือการ์ด ต้องคอมไพล์ .mind ใหม่ด้วย MindAR compiler (mind-ar 1.2.5) ตามลำดับเดิม และแก้ค่า CARD / CROP / PHOTO_BOTTOM_PX ใน app-video-v25.js
 QR ในการ์ดชี้ไป https://natthawat59.github.io/wedding-ar-smile/ ให้ใช้ repository เดิม
+
+## เพลงประกอบ
+assets/bg-music.mp3 (Chinatown – Chinese New Year Celebration โดย villatic_music, แปลงเป็น 128 kbps) เล่นวนเป็นพื้นหลังแทนเสียงวิดีโอ วิดีโอจึงปิดเสียงเสมอ
+เบราว์เซอร์มือถือไม่ยอมให้เล่นเสียงก่อนผู้ใช้แตะหน้าจอ เพลงจึงเริ่มทันทีถ้าเบราว์เซอร์อนุญาต ไม่อย่างนั้นจะเริ่มเมื่อแตะครั้งแรก ปุ่ม "♪ ปิดเพลง / เปิดเพลง" มุมขวาล่างและปุ่มในส่วนวิดีโอ/AR ใช้ปิดเปิด

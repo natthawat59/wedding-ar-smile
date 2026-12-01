@@ -37,13 +37,25 @@ let noticeTimer;
 function notice(msg){clearTimeout(noticeTimer);$('#notice').textContent=msg;$('#notice').hidden=false;noticeTimer=setTimeout(()=>$('#notice').hidden=true,6000);}
 function updateControls(){
  document.querySelectorAll('[data-playback]').forEach(b=>{b.textContent=paused?'▷ เล่นวิดีโอ':'Ⅱ หยุดชั่วคราว';b.setAttribute('aria-pressed',String(paused));});
- document.querySelectorAll('[data-sound]').forEach(b=>{b.textContent=video.muted?'เปิดเสียง':'ปิดเสียง';b.setAttribute('aria-pressed',String(!video.muted));});
+ const playing=musicOn&&!music.paused;
+ document.querySelectorAll('[data-sound]').forEach(b=>{b.textContent=playing?'♪ ปิดเพลง':'♪ เปิดเพลง';b.setAttribute('aria-pressed',String(playing));});
 }
+// Background music replaces the video's own sound. It starts as soon as the page opens;
+// browsers block sound until the visitor's first tap or key press, so it also starts then.
+const music=new Audio('assets/bg-music.mp3');
+music.loop=true;music.preload='auto';music.volume=.7;
+let musicOn=true;
+video.muted=true;
+function startMusic(){if(!musicOn||document.hidden)return;music.play().then(updateControls,()=>{});}
+['play','pause'].forEach(t=>music.addEventListener(t,updateControls));
+['pointerdown','keydown','touchend'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest?.('[data-sound]'))startMusic();},{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)music.pause();else startMusic();});
+startMusic();
 async function play(){try{await video.play();}catch(e){if(e.name==='NotAllowedError'){paused=true;updateControls();notice('แตะ “เล่นวิดีโอ” เพื่อเริ่มชม');}else if(e.name!=='AbortError'){notice('โหลดวิดีโอไม่สำเร็จ โปรดลองรีเฟรชหน้าเว็บ');}}}
 function syncPlayback(){if(!paused&&!document.hidden&&(active?tracking:stageVisible))play();else video.pause();}
 new IntersectionObserver(entries=>{stageVisible=entries[0].isIntersecting;syncPlayback();},{threshold:.05}).observe($('.stage'));
 document.querySelectorAll('[data-playback]').forEach(b=>b.onclick=()=>{paused=!paused;updateControls();syncPlayback();});
-document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{video.muted=!video.muted;updateControls();syncPlayback();});
+document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{if(musicOn&&!music.paused){musicOn=false;music.pause();}else{musicOn=true;startMusic();}updateControls();});
 video.addEventListener('error',()=>notice('โหลดวิดีโอไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บ'));
 updateControls();
 $('#preview').onclick=()=>{$('.stage').scrollIntoView({behavior:'smooth',block:'center'});paused=false;updateControls();play();};
@@ -99,4 +111,4 @@ async function startAR(){
 $('#start').onclick=startAR;$('#closeAR').onclick=close;$('#retry').onclick=startAR;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#arView').hidden)close();});
 document.addEventListener('visibilitychange',syncPlayback);
-window.addEventListener('pagehide',()=>{cancelAnimationFrame(previewFrame);generation++;video.pause();disposeAR(active);active=null;});
+window.addEventListener('pagehide',()=>{music.pause();cancelAnimationFrame(previewFrame);generation++;video.pause();disposeAR(active);active=null;});
