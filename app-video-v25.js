@@ -1,6 +1,9 @@
 import * as THREE from './assets/three.module.js';
 const $=s=>document.querySelector(s);
+// Two videos: the greeting section shows the cartoon couple (#stageVideo, a plain MP4);
+// AR shows the real couple from the packed colour+alpha video (#coupleVideo), composited by the shader below.
 const video=$('#coupleVideo');
+const stageVideo=$('#stageVideo');
 function alphaMaterial(texture){return new THREE.ShaderMaterial({
  uniforms:{map:{value:texture}}, transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:'varying vec2 videoUV; void main(){videoUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
@@ -8,29 +11,6 @@ function alphaMaterial(texture){return new THREE.ShaderMaterial({
  // and soften the hard mask edge so it doesn't shimmer frame to frame.
  fragmentShader:'uniform sampler2D map; varying vec2 videoUV; void main(){float x=clamp(videoUV.x,0.002,0.998)*0.5;vec3 color=texture2D(map,vec2(x,videoUV.y)).rgb;float alpha=smoothstep(0.15,0.85,texture2D(map,vec2(0.5+x,videoUV.y)).r);if(alpha<0.01)discard;gl_FragColor=vec4(color,alpha);}'
 });}
-const previewCanvas=document.createElement('canvas');
-previewCanvas.width=360;previewCanvas.height=640;
-previewCanvas.className='transparent-preview';
-previewCanvas.setAttribute('aria-label','วิดีโอคู่บ่าวสาวพื้นหลังโปร่งใส');
-$('#model').append(previewCanvas);
-const previewContext=previewCanvas.getContext('2d');
-const maskCanvas=document.createElement('canvas');maskCanvas.width=360;maskCanvas.height=640;
-const maskContext=maskCanvas.getContext('2d',{willReadFrequently:true});
-let previewFrame=0,lastPreviewTime=-1;
-function drawPreview(){
- if(video.readyState>=2&&!document.hidden&&stageVisible&&!active&&video.currentTime!==lastPreviewTime){
-  lastPreviewTime=video.currentTime;
-  maskContext.drawImage(video,video.videoWidth/2,0,video.videoWidth/2,video.videoHeight,0,0,360,640);
-  const mask=maskContext.getImageData(0,0,360,640);
-  for(let i=0;i<mask.data.length;i+=4)mask.data[i+3]=mask.data[i];
-  maskContext.putImageData(mask,0,0);
-  previewContext.globalCompositeOperation='source-over';previewContext.clearRect(0,0,360,640);
-  previewContext.drawImage(video,0,0,video.videoWidth/2,video.videoHeight,0,0,360,640);
-  previewContext.globalCompositeOperation='destination-in';previewContext.drawImage(maskCanvas,0,0);
- }
- previewFrame=requestAnimationFrame(drawPreview);
-}
-requestAnimationFrame(drawPreview);
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let active=null,busy=false,generation=0,tracking=false,stageVisible=false;
 let noticeTimer;
@@ -45,20 +25,26 @@ function updateControls(){
 const music=new Audio('assets/bg-music.mp3');
 music.loop=true;music.preload='auto';music.volume=.7;
 let musicOn=true;
-video.muted=true;
+video.muted=true;stageVideo.muted=true;
+stageVideo.addEventListener('error',()=>notice('โหลดวิดีโอไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บ'));
 function startMusic(){if(!musicOn||document.hidden)return;music.play().then(updateControls,()=>{});}
 ['play','pause'].forEach(t=>music.addEventListener(t,updateControls));
 ['pointerdown','keydown','touchend'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest?.('[data-sound]'))startMusic();},{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)music.pause();else startMusic();});
 startMusic();
 async function play(){try{await video.play();}catch(e){if(e.name==='NotAllowedError'){paused=true;updateControls();notice('แตะ “เล่นวิดีโอ” เพื่อเริ่มชม');}else if(e.name!=='AbortError'){notice('โหลดวิดีโอไม่สำเร็จ โปรดลองรีเฟรชหน้าเว็บ');}}}
-function syncPlayback(){if(!paused&&!document.hidden&&(active?tracking:stageVisible))play();else video.pause();}
+// Only one video plays at a time: the AR one while the camera view is open, otherwise the page's cartoon one.
+function syncPlayback(){
+ const want=!paused&&!document.hidden;
+ if(active){stageVideo.pause();if(want&&tracking)play();else video.pause();}
+ else{video.pause();if(want&&stageVisible)stageVideo.play().catch(()=>{});else stageVideo.pause();}
+}
 new IntersectionObserver(entries=>{stageVisible=entries[0].isIntersecting;syncPlayback();},{threshold:.05}).observe($('.stage'));
 document.querySelectorAll('[data-playback]').forEach(b=>b.onclick=()=>{paused=!paused;updateControls();syncPlayback();});
 document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{if(musicOn&&!music.paused){musicOn=false;music.pause();}else{musicOn=true;startMusic();}updateControls();});
 video.addEventListener('error',()=>notice('โหลดวิดีโอไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บ'));
 updateControls();
-$('#preview').onclick=()=>{$('.stage').scrollIntoView({behavior:'smooth',block:'center'});paused=false;updateControls();play();};
+$('#preview').onclick=()=>{$('.stage').scrollIntoView({behavior:'smooth',block:'center'});paused=false;updateControls();syncPlayback();};
 function disposeAR(ar){if(!ar)return;try{ar.renderer?.setAnimationLoop(null);ar.controller?.stopProcessVideo();ar.video?.srcObject?.getTracks().forEach(t=>t.stop());}catch{}ar.video?.remove();ar.scene?.traverse(o=>{o.geometry?.dispose();for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[]){m.map?.dispose();m.uniforms?.map?.value?.dispose();m.dispose();}});ar.renderer?.dispose();ar.renderer?.domElement.remove();ar.cssRenderer?.domElement.remove();}
 function close(){generation++;disposeAR(active);active=null;tracking=false;$('#arCamera').replaceChildren();$('#arView').hidden=true;document.body.style.overflow='';$('main').inert=false;$('header').inert=false;busy=false;syncPlayback();$('#start').focus();}
 async function startAR(){
@@ -150,4 +136,4 @@ async function startAR(){
 $('#start').onclick=startAR;$('#closeAR').onclick=close;$('#retry').onclick=startAR;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#arView').hidden)close();});
 document.addEventListener('visibilitychange',syncPlayback);
-window.addEventListener('pagehide',()=>{music.pause();cancelAnimationFrame(previewFrame);generation++;video.pause();disposeAR(active);active=null;});
+window.addEventListener('pagehide',()=>{music.pause();stageVideo.pause();generation++;video.pause();disposeAR(active);active=null;});
