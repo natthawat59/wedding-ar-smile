@@ -65,3 +65,72 @@ h1 em,h2 em{font-style:normal;font-weight:400}
 /* Video stays available for iOS playback; its packed frame is rendered by WebGL. */
 #model #coupleVideo{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;}
 #model .transparent-preview{display:block;width:100%;height:100%;object-fit:contain;}
+
+/* ===== Readability pass (v27) =====
+   Guests read this on phones: body text >= 13-14px, small labels >= 11-12px,
+   secondary text dark enough for WCAG AA (4.5:1), and Thai headings never break mid-word. */
+:root{--muted:#6b5852;--rose-text:#8a4d60;--on-dark-muted:#e3cbc9}
+
+/* Secondary text on light backgrounds */
+.eyebrow,.couple-names span,.full-names,.download-links a span,.ceremony-list time small{color:var(--rose-text)}
+.hero-message p,.quiet-note,.section-copy,.visual-caption,.visual-bottom,.occasion-inner>div>span,
+.how-heading>p:last-child,.steps p,.closing>p:not(.eyebrow),address,.venue-copy address,.event-heading>p,
+.dress-code p,.venue-qr span,.qrbox>div,.site-footer p,.site-footer>span,.text-button{color:var(--muted)}
+.ceremony-order,.step-number{color:#8f6f7a}
+.tiny-star{color:#a08257}
+/* Secondary text on the dark wine section */
+.experience .eyebrow,.experience .section-copy,.format-note,.stage-label{color:var(--on-dark-muted)}
+
+/* Hero: date, time and place visible on the first screen */
+.hero-facts{margin-top:30px;max-width:460px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0 4px}
+.hero-facts dl{margin:0}
+.hero-facts dl>div{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:8px 0;align-items:baseline}
+.hero-facts dt{font-size:13px;color:var(--muted)}
+.hero-facts dd{margin:0;font-size:16px;font-weight:400;color:var(--ink);line-height:1.5}
+.hero-fact-links{display:flex;flex-wrap:wrap;gap:4px 22px;margin:2px 0 6px}
+.hero-fact-links a{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:500;color:var(--rose-text);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#d9b9c2}
+.hero-fact-links a span{text-decoration:none}
+
+/* Thai has no spaces between words: keep each authored heading line whole */
+h1,h2{white-space:nowrap}
+
+@media(max-width:760px){
+ /* headings sized to fit the narrowest phones on one line each */
+ h1,.hero h1{font-size:clamp(40px,13.5vw,60px);letter-spacing:-1.5px;line-height:1.08}
+ h2,.experience h2,.invitation-copy h2,.how-heading h2,.closing h2,.event-heading h2,.venue-copy h2{font-size:clamp(34px,11vw,48px);letter-spacing:-1px;line-height:1.15}
+ .hero-message{display:none}
+ .hero-facts{margin-top:22px}
+ .hero-facts dd{font-size:15px}
+ /* minimum readable sizes */
+ .eyebrow{font-size:12px;letter-spacing:1.2px}
+ .couple-names{font-size:17px}
+ .quiet-note,.visual-caption,.visual-bottom,.format-note,.stage-label,.occasion-inner>p{font-size:12px;letter-spacing:.5px}
+ .section-copy,.how-heading>p:last-child,.steps p,.closing>p:not(.eyebrow),.closing address,.event-heading>p,.venue-copy address,.dress-code p{font-size:14px;line-height:1.9}
+ .occasion-inner>div>span{font-size:13px}
+ .ceremony-order{font-size:11px}
+ .ceremony-list h3{font-size:16px}
+ .ceremony-list time small{font-size:13px}
+ .steps h3{font-size:17px}
+ .venue-qr p{font-size:14px}.venue-qr span{font-size:12px}
+ .qrbox>div{font-size:13px}
+ .download-links a{font-size:14px}.download-links a span{font-size:12px}
+ .button,.hero-actions .text-button,.text-button{font-size:14px}
+ .motion{font-size:13px}
+ .site-footer p,.site-footer>span{font-size:12px;letter-spacing:.5px}
+ .wordmark span{font-size:10px}
+ /* header links: 44px tap targets */
+ .site-header nav{gap:4px}
+ .site-header nav a,.site-header nav a[href="#how"]{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:13px}
+ .site-header nav a:first-child,.site-header nav a[href="#how"]{display:none}
+ .ar-bottom .ar-hint{font-size:12px;opacity:.85}
+}
+/* follow-ups to the readability pass */
+.experience .light-link{color:#fff2f6}
+.occasion-inner>p em{color:var(--rose-text)}
+.ceremony-order,.ceremony-list .ceremony-order{color:#7a5a66}
+.site-header .wordmark,.site-footer .wordmark{min-height:44px;display:flex;flex-direction:column;justify-content:center}
+@media(max-width:760px){
+ .invitation-details .parents{font-size:14px;gap:10px}
+ .dress-code>p:last-child{font-size:14px;color:var(--muted)}
+ .site-header .wordmark span{font-size:11px}
+}
