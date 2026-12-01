@@ -4,7 +4,9 @@ const video=$('#coupleVideo');
 function alphaMaterial(texture){return new THREE.ShaderMaterial({
  uniforms:{map:{value:texture}}, transparent:true,depthWrite:false,side:THREE.DoubleSide,
  vertexShader:'varying vec2 videoUV; void main(){videoUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
- fragmentShader:'uniform sampler2D map; varying vec2 videoUV; void main(){vec3 color=texture2D(map,vec2(videoUV.x*0.5,videoUV.y)).rgb;float alpha=texture2D(map,vec2(0.5+videoUV.x*0.5,videoUV.y)).r;gl_FragColor=vec4(color,alpha);}'
+ // Clamp each half away from the centre seam so the mask never bleeds into the colour (and vice versa),
+ // and soften the hard mask edge so it doesn't shimmer frame to frame.
+ fragmentShader:'uniform sampler2D map; varying vec2 videoUV; void main(){float x=clamp(videoUV.x,0.002,0.998)*0.5;vec3 color=texture2D(map,vec2(x,videoUV.y)).rgb;float alpha=smoothstep(0.15,0.85,texture2D(map,vec2(0.5+x,videoUV.y)).r);if(alpha<0.01)discard;gl_FragColor=vec4(color,alpha);}'
 });}
 const previewCanvas=document.createElement('canvas');
 previewCanvas.width=360;previewCanvas.height=640;
@@ -57,18 +59,33 @@ async function startAR(){
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('SECURE');
   const [{MindARThree},THREE]=await Promise.all([import('./assets/mindar-image-three.prod.js'),import('three')]);
   if(current!==generation)return;
-  ar=new MindARThree({container:$('#arCamera'),imageTargetSrc:'./assets/card-user-v24.mind',uiLoading:'no',uiScanning:'no',uiError:'no',maxTrack:1,filterMinCF:.001,filterBeta:10});active=ar;
+  // Targets in card-photo-v26.mind: 0 = the couple photo alone, 1 = the whole card (fallback from far away).
+  // Low filterMinCF/filterBeta smooth out jitter; missTolerance keeps the last pose through brief detection drops.
+  ar=new MindARThree({container:$('#arCamera'),imageTargetSrc:'./assets/card-photo-v26.mind',uiLoading:'no',uiScanning:'no',uiError:'no',maxTrack:1,filterMinCF:.0001,filterBeta:.01,warmupTolerance:3,missTolerance:10});active=ar;
   video.pause();ar.renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  const anchor=ar.addAnchor(0);
   const texture=new THREE.VideoTexture(video);
   const material=alphaMaterial(texture);
-  const plane=new THREE.Mesh(new THREE.PlaneGeometry(.78,.78*1920/1080),material);
-  plane.position.set(0,0,.02);anchor.group.add(plane);
-  anchor.onTargetFound=()=>{tracking=true;$('#status').textContent='คำทักทายจาก ณัฐณิชา & ณัฐดนัย';$('#scanFrame').hidden=true;syncPlayback();};
-  anchor.onTargetLost=()=>{tracking=false;video.pause();$('#status').textContent='ส่องการ์ดใบใหม่ให้เห็นทั้งใบอีกครั้ง';$('#scanFrame').hidden=false;};
+  // The video stands on the bottom edge of the photo and covers it (about 1.15x the photo's height),
+  // so the photo "comes alive". Units are each target's width; the photo target is card px 965-1236 x 1292-1656.
+  const VIDEO_W=.82,VIDEO_H=VIDEO_W*1920/1080,PHOTO_BOTTOM=-172/271;
+  const placements=[
+   {index:0,scale:1,x:0,y:0},
+   {index:1,scale:271/1240,x:(1100.5-620)/1240,y:-(1474-874)/1240},
+  ];
+  let found=0,lostTimer;
+  const onFound=()=>{clearTimeout(lostTimer);found++;if(tracking)return;tracking=true;$('#status').textContent='คำทักทายจาก ณัฐณิชา & ณัฐดนัย';$('#scanFrame').hidden=true;syncPlayback();};
+  // Only treat it as lost after a short grace period, so a momentary drop doesn't pause/flash the UI.
+  const onLost=()=>{found=Math.max(0,found-1);if(found)return;clearTimeout(lostTimer);lostTimer=setTimeout(()=>{if(found||current!==generation)return;tracking=false;video.pause();$('#status').textContent='ส่องรูปคู่บ่าวสาวบนการ์ดอีกครั้ง';$('#scanFrame').hidden=false;},700);};
+  for(const p of placements){
+   const anchor=ar.addAnchor(p.index);
+   const plane=new THREE.Mesh(new THREE.PlaneGeometry(VIDEO_W*p.scale,VIDEO_H*p.scale),material);
+   plane.position.set(p.x,p.y+(PHOTO_BOTTOM+VIDEO_H/2)*p.scale,.02*p.scale);
+   anchor.group.add(plane);
+   anchor.onTargetFound=onFound;anchor.onTargetLost=onLost;
+  }
   $('#status').textContent='กรุณาอนุญาตกล้อง แล้วรอสักครู่';await ar.start();
   if(current!==generation){disposeAR(ar);return;}
-  if(!tracking)$('#status').textContent='พร้อมแล้ว · ส่องการ์ดใบใหม่เพื่อชมวิดีโอ';
+  if(!tracking)$('#status').textContent='พร้อมแล้ว · ส่องรูปคู่บ่าวสาวบนการ์ดเพื่อชมวิดีโอ';
   ar.renderer.setAnimationLoop(()=>ar.renderer.render(ar.scene,ar.camera));
  }catch(e){
   console.error('AR startup failed',e);disposeAR(ar);if(active===ar)active=null;video.pause();if(current!==generation)return;$('#scanFrame').hidden=true;
