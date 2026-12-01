@@ -169,8 +169,7 @@ h1 em,h2 em{font-style:normal;font-weight:400;color:var(--rose)}
 /* ---- Colour theme ---- */
 .dress-code{text-align:center;padding-block:0 70px}
 .dress-code h2{font-size:30px;margin-top:15px}
-.dress-code p{color:var(--muted)}
-.dress-code>p:last-child{font-size:13px}
+.dress-code>p:last-child{font-size:13px;color:var(--muted)}
 .theme-colors{display:flex;justify-content:center;gap:15px;margin:25px 0 18px}
 .theme-colors span{width:42px;height:42px;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #8f4c6812}
 
@@ -246,7 +245,6 @@ h1 em,h2 em{font-style:normal;font-weight:400;color:var(--rose)}
  .site-header{margin-inline:36px}
  .site-header nav{gap:16px}
  .hero{gap:15px;min-height:690px;padding-block:45px}
- .hero h1{font-size:82px}
  .hero-message p{font-size:13px}
  .hero-visual{min-height:550px}
  .paper-scene{height:500px}
@@ -332,7 +330,7 @@ h1 em,h2 em{font-style:normal;font-weight:400;color:var(--rose)}
  .ceremony-list h3{font-size:16px;margin-top:5px}
  .ceremony-order{left:auto;right:20px;top:18px}
 
- .dress-code p,.dress-code>p:last-child{font-size:14px;line-height:1.9}
+ .dress-code>p:last-child{font-size:14px;line-height:1.9}
 
  .venue-section{grid-template-columns:1fr;gap:30px;padding-block:0 55px}
  .venue-copy h3{font-size:18px}
